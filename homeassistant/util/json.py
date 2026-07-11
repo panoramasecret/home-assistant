@@ -69,6 +69,11 @@ def save_json(
         ) as fdesc:
             fdesc.write(json_data)
             tmp_filename = fdesc.name
+            # Flush the data to disk before replacing the target file, so a
+            # power loss right after the rename cannot leave an empty or
+            # truncated file in place of the previous valid one.
+            fdesc.flush()
+            os.fsync(fdesc.fileno())
         if not private:
             os.chmod(tmp_filename, 0o644)
         os.replace(tmp_filename, filename)
