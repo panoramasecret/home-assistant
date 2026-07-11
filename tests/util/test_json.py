@@ -4,7 +4,7 @@ import os
 import sys
 from tempfile import mkdtemp
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -70,6 +70,18 @@ def test_overwrite_and_reload():
     save_json(fname, TEST_JSON_B)
     data = load_json(fname)
     assert data == TEST_JSON_B
+
+
+def test_save_fsyncs_before_replace():
+    """Test data is synced to disk before replacing the target file."""
+    fname = _path_for("test_fsync")
+    manager = Mock()
+    with patch("homeassistant.util.json.os.fsync", manager.fsync), patch(
+        "homeassistant.util.json.os.replace", manager.replace
+    ):
+        save_json(fname, TEST_JSON_A)
+    call_order = [call[0] for call in manager.mock_calls]
+    assert call_order == ["fsync", "replace"]
 
 
 def test_save_bad_data():
